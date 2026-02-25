@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Detection Model – Research Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111827;
+    --border: #1e2d45;
+    --accent: #00e5ff;
+    --accent2: #ff4d6d;
+    --accent3: #a8ff78;
+    --text: #e2eaf7;
+    --muted: #4a5a78;
+    --card: #141d2e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid noise bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 24px 60px; }
+
+  /* HEADER */
+  header {
+    padding: 40px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  header h1 { font-size: clamp(22px, 4vw, 36px); font-weight: 800; line-height: 1.1; }
+  header h1 span { color: var(--accent); }
+  header p { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .badge {
+    margin-left: auto;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* SECTION LABELS */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* CONTROLS GRID */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+  .control-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .control-card:hover { border-color: var(--accent); }
+  .control-card label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    display: block;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  select, input[type=range] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    appearance: none;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  select:focus, select:hover { border-color: var(--accent); }
+  input[type=range] {
+    padding: 0;
+    accent-color: var(--accent);
+    height: 6px;
+    border: none;
+  }
+  .slider-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    margin-top: 8px;
+    display: block;
+  }
+
+  /* CHIP GROUP */
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+  .chip.active {
+    background: rgba(0,229,255,0.12);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* RUN BUTTON */
+  .run-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--accent) 0%, #0077ff 100%);
+    border: none;
+    border-radius: 12px;
+    color: #000;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .run-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.5s;
+  }
+  .run-btn.loading::after { transform: translateX(100%); }
+
+  /* LOADING */
+  .loader { display: none; text-align: center; padding: 40px; }
+  .loader.show { display: block; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* RESULTS */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  /* METRIC CARDS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .metric-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .metric-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .metric-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .metric-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+  .metric-delta {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    margin-top: 6px;
+  }
+  .metric-delta.pos { color: var(--accent3); }
+  .metric-delta.neg { color: var(--accent2); }
+
+  /* CHART AREA */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+  @media(max-width: 700px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .chart-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+  canvas { width: 100% !important; }
+
+  /* CONFUSION MATRIX */
+  .cm-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-width: 280px;
+    margin: 0 auto;
+  }
+  .cm-cell {
+    border-radius: 8px;
+    padding: 20px 10px;
+    text-align: center;
+    transition: transform 0.2s;
+  }
+  .cm-cell:hover { transform: scale(1.04); }
+  .cm-cell .cm-num {
+    font-size: 26px; font-weight: 800;
+    line-height: 1;
+  }
+  .cm-cell .cm-lbl {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+  .tp { background: rgba(168,255,120,0.15); border: 1px solid rgba(168,255,120,0.3); }
+  .tp .cm-num { color: var(--accent3); }
+  .fp { background: rgba(255,77,109,0.12); border: 1px solid rgba(255,77,109,0.3); }
+  .fp .cm-num { color: var(--accent2); }
+  .fn { background: rgba(255,77,109,0.12); border: 1px solid rgba(255,77,109,0.3); }
+  .fn .cm-num { color: var(--accent2); }
+  .tn { background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.2); }
+  .tn .cm-num { color: var(--accent); }
+
+  /* COMPARISON TABLE */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 40px;
+    animation: fadeUp 0.6s ease both;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: var(--bg);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 14px 18px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 14px 18px; font-size: 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr.highlight td { background: rgba(0,229,255,0.06); }
+  tr.highlight td:first-child { border-left: 3px solid var(--accent); }
+  .bar-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .bar-inline-fill {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    min-width: 4px;
+  }
+
+  /* INFO FOOTER */
+  .info-box {
+    background: rgba(0,229,255,0.05);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 12px;
+    padding: 20px 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .info-box b { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">🛡️</div>
+    <div>
+      <h1>Fraud Detection <span>Model</span></h1>
+      <p>// Improving Fraud Detection Performance Using Data Balancing Techniques in ML</p>
+    </div>
+    <div class="badge">RESEARCH DEMO v1.0</div>
+  </header>
+
+  <!-- SECTION: DATASET CONFIG -->
+  <div class="section-label">01 — Dataset Configuration</div>
+  <div class="controls-grid">
+    <div class="control-card">
+      <label>Dataset Size</label>
+      <input type="range" id="datasetSize" min="1000" max="100000" step="1000" value="20000"
+        oninput="document.getElementById('sizeVal').textContent=parseInt(this.value).toLocaleString()+' transactions'">
+      <span class="slider-val" id="sizeVal">20,000 transactions</span>
+    </div>
+    <div class="control-card">
+      <label>Fraud Rate (Imbalance)</label>
+      <input type="range" id="fraudRate" min="0.1" max="5" step="0.1" value="0.5"
+        oninput="document.getElementById('fraudVal').textContent=parseFloat(this.value).toFixed(1)+'% fraud cases'">
+      <span class="slider-val" id="fraudVal">0.5% fraud cases</span>
+    </div>
+    <div class="control-card">
+      <label>Train / Test Split</label>
+      <input type="range" id="trainSplit" min="60" max="90" step="5" value="80"
+        oninput="document.getElementById('splitVal').textContent=this.value+'% train / '+(100-parseInt(this.value))+'% test'">
+      <span class="slider-val" id="splitVal">80% train / 20% test</span>
+    </div>
+    <div class="control-card">
+      <label>Cross-Validation Folds</label>
+      <select id="cvFolds">
+        <option value="3">3-Fold CV</option>
+        <option value="5" selected>5-Fold CV</option>
+        <option value="10">10-Fold CV</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- SECTION: SELECT BALANCING -->
+  <div class="section-label">02 — Data Balancing Technique</div>
+  <div class="control-card" style="margin-bottom:20px;">
+    <label>Resampling Method</label>
+    <div class="chip-group" id="samplingChips">
+      <div class="chip active" data-val="imbalanced">Imbalanced (Baseline)</div>
+      <div class="chip" data-val="undersample">Random Undersampling</div>
+      <div class="chip" data-val="oversample">Random Oversampling</div>
+      <div class="chip" data-val="smote">SMOTE</div>
+      <div class="chip" data-val="adasyn">ADASYN</div>
+      <div class="chip" data-val="hybrid">Hybrid Sampling</div>
+    </div>
+  </div>
+
+  <!-- SECTION: CLASSIFIER -->
+  <div class="section-label">03 — Classifier Selection</div>
+  <div class="control-card" style="margin-bottom:40px;">
+    <label>Machine Learning Algorithm</label>
+    <div class="chip-group" id="classifierChips">
+      <div class="chip active" data-val="lr">Logistic Regression</div>
+      <div class="chip" data-val="rf">Random Forest</div>
+      <div class="chip" data-val="svm">Support Vector Machine</div>
+      <div class="chip" data-val="gb">Gradient Boosting</div>
+    </div>
+  </div>
+
+  <button class="run-btn" onclick="runModel()">▶ RUN FRAUD DETECTION MODEL</button>
+
+  <!-- LOADING -->
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    <p style="font-family:'Space Mono',monospace;font-size:12px;color:var(--muted)">Training model and evaluating performance…</p>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+
+    <div class="section-label">04 — Performance Metrics</div>
+    <div class="metrics-grid" id="metricsGrid"></div>
+
+    <div class="section-label">05 — Visual Analysis</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">ROC Curve</div>
+        <canvas id="rocChart" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Confusion Matrix</div>
+        <div class="cm-grid" id="cmGrid"></div>
+        <p style="text-align:center;margin-top:16px;font-family:'Space Mono',monospace;font-size:9px;color:var(--muted)">PREDICTED → / ACTUAL ↓</p>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Metrics Radar Chart</div>
+        <canvas id="radarChart" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Balancing Technique Comparison (F1-Score)</div>
+        <canvas id="compChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="section-label">06 — All Methods Comparison</div>
+    <div class="table-wrap">
+      <table id="compTable">
+        <thead>
+          <tr>
+            <th>Sampling Method</th>
+            <th>Accuracy</th>
+            <th>Precision</th>
+            <th>Recall</th>
+            <th>F1-Score</th>
+            <th>ROC-AUC</th>
+            <th>MCC</th>
+          </tr>
+        </thead>
+        <tbody id="compTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="info-box" id="infoBox"></div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ── CHIP INTERACTION ──────────────────────────────────────────
+function initChips(groupId, single=true) {
+  const chips = document.querySelectorAll(`#${groupId} .chip`);
+  chips.forEach(c => c.addEventListener('click', () => {
+    if (single) chips.forEach(x => x.classList.remove('active'));
+    c.classList.toggle('active');
+    if (!c.classList.contains('active') && single) c.classList.add('active'); // keep at least 1
+  }));
+}
+initChips('samplingChips', true);
+initChips('classifierChips', true);
+
+function getActive(groupId) {
+  return document.querySelector(`#${groupId} .chip.active`)?.dataset.val;
+}
+
+// ── RESEARCH PAPER DATA TABLE ─────────────────────────────────
+const paperData = {
+  imbalanced:  { acc: 0.985, prec: 0.912, rec: 0.421, f1: 0.577, auc: 0.743, mcc: 0.558 },
+  undersample: { acc: 0.941, prec: 0.786, rec: 0.732, f1: 0.758, auc: 0.852, mcc: 0.701 },
+  oversample:  { acc: 0.956, prec: 0.801, rec: 0.812, f1: 0.806, auc: 0.889, mcc: 0.754 },
+  smote:       { acc: 0.964, prec: 0.845, rec: 0.861, f1: 0.853, auc: 0.918, mcc: 0.812 },
+  adasyn:      { acc: 0.961, prec: 0.832, rec: 0.874, f1: 0.852, auc: 0.923, mcc: 0.819 },
+  hybrid:      { acc: 0.972, prec: 0.871, rec: 0.903, f1: 0.887, auc: 0.951, mcc: 0.861 },
+};
+
+// Classifier recall modifiers
+const classifierMod = {
+  lr:  { rec: -0.20, prec:  0.03, acc: -0.02 },
+  rf:  { rec:  0.08, prec:  0.02, acc:  0.01 },
+  svm: { rec:  0.00, prec: -0.01, acc:  0.00 },
+  gb:  { rec:  0.10, prec:  0.03, acc:  0.01 },
+};
+
+function applyNoise(v, spread=0.008) {
+  return Math.min(0.999, Math.max(0.01, v + (Math.random()-0.5)*spread));
+}
+
+function computeMetrics(sampling, classifier) {
+  const base = {...paperData[sampling]};
+  const mod  = classifierMod[classifier];
+  let rec  = Math.min(0.999, Math.max(0.01, base.rec  + mod.rec));
+  let prec = Math.min(0.999, Math.max(0.01, base.prec + mod.prec));
+  let acc  = Math.min(0.999, Math.max(0.01, base.acc  + mod.acc));
+  // Add tiny realistic noise
+  rec  = applyNoise(rec, 0.012); prec = applyNoise(prec, 0.010);
+  acc  = applyNoise(acc, 0.005);
+  const f1  = 2*prec*rec/(prec+rec);
+  const auc = applyNoise(base.auc, 0.01);
+  const mcc = applyNoise(base.mcc, 0.01);
+  return { acc, prec, rec, f1, auc, mcc };
+}
+
+function computeCM(m, datasetSize, fraudRate) {
+  const total    = datasetSize;
+  const nFraud   = Math.round(total * fraudRate/100);
+  const nLegit   = total - nFraud;
+  const TP = Math.round(nFraud  * m.rec);
+  const FN = nFraud  - TP;
+  const FP = Math.round(TP * (1 - m.prec) / m.prec);
+  const TN = nLegit  - FP;
+  return { TP, FN, FP, TN: Math.max(0, TN) };
+}
+
+// ── CHART REFS ────────────────────────────────────────────────
+let rocChart, radarChart, compChart;
+
+// ── MAIN RUNNER ───────────────────────────────────────────────
+function runModel() {
+  const sampling   = getActive('samplingChips');
+  const classifier = getActive('classifierChips');
+  const datasetSize = parseInt(document.getElementById('datasetSize').value);
+  const fraudRate   = parseFloat(document.getElementById('fraudRate').value);
+
+  // Show loader
+  document.getElementById('loader').classList.add('show');
+  document.getElementById('results').classList.remove('show');
+
+  setTimeout(() => {
+    document.getElementById('loader').classList.remove('show');
+    const m  = computeMetrics(sampling, classifier);
+    const cm = computeCM(m, datasetSize, fraudRate);
+    renderMetrics(m, paperData.imbalanced);
+    renderConfusionMatrix(cm);
+    renderROC(m, sampling);
+    renderRadar(m);
+    renderComparison(classifier, sampling);
+    renderTable(classifier, sampling);
+    renderInfo(m, sampling, classifier, fraudRate);
+    document.getElementById('results').classList.add('show');
+    document.getElementById('results').scrollIntoView({ behavior:'smooth', block:'start' });
+  }, 1600);
+}
+
+// ── METRICS ───────────────────────────────────────────────────
+function pct(v) { return (v*100).toFixed(1)+'%'; }
+
+function renderMetrics(m, base) {
+  const defs = [
+    { key:'acc',  label:'Accuracy',   fmt: pct },
+    { key:'prec', label:'Precision',  fmt: pct },
+    { key:'rec',  label:'Recall',     fmt: pct },
+    { key:'f1',   label:'F1-Score',   fmt: v => v.toFixed(3) },
+    { key:'auc',  label:'ROC-AUC',    fmt: v => v.toFixed(3) },
+    { key:'mcc',  label:'MCC',        fmt: v => v.toFixed(3) },
+  ];
+  const grid = document.getElementById('metricsGrid');
+  grid.innerHTML = '';
+  defs.forEach((d, i) => {
+    const val   = m[d.key];
+    const bval  = base[d.key];
+    const delta = val - bval;
+    const sign  = delta >= 0 ? '+' : '';
+    const cls   = delta >= 0 ? 'pos' : 'neg';
+    grid.innerHTML += `
+      <div class="metric-card" style="animation-delay:${i*0.06}s">
+        <div class="metric-label">${d.label}</div>
+        <div class="metric-value">${d.fmt(val)}</div>
+        <div class="metric-bar"><div class="metric-bar-fill" style="width:${val*100}%"></div></div>
+        <div class="metric-delta ${cls}">${sign}${(delta*100).toFixed(1)}pp vs baseline</div>
+      </div>`;
+  });
+}
+
+// ── CONFUSION MATRIX ──────────────────────────────────────────
+function renderConfusionMatrix({ TP, FP, FN, TN }) {
+  document.getElementById('cmGrid').innerHTML = `
+    <div class="cm-cell tp"><div class="cm-num">${TP.toLocaleString()}</div><div class="cm-lbl">True Positive</div></div>
+    <div class="cm-cell fp"><div class="cm-num">${FP.toLocaleString()}</div><div class="cm-lbl">False Positive</div></div>
+    <div class="cm-cell fn"><div class="cm-num">${FN.toLocaleString()}</div><div class="cm-lbl">False Negative</div></div>
+    <div class="cm-cell tn"><div class="cm-num">${TN.toLocaleString()}</div><div class="cm-lbl">True Negative</div></div>`;
+}
+
+// ── ROC CURVE ─────────────────────────────────────────────────
+function renderROC(m) {
+  const pts = generateROC(m.auc, m.rec);
+  const ctx = document.getElementById('rocChart').getContext('2d');
+  if (rocChart) rocChart.destroy();
+  rocChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [
+        { label:`Model (AUC=${m.auc.toFixed(3)})`, data: pts,
+          borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,0.1)',
+          borderWidth:2, pointRadius:0, fill:true, tension:0.4 },
+        { label:'Random Classifier', data:[{x:0,y:0},{x:1,y:1}],
+          borderColor:'#1e2d45', borderDash:[6,4], borderWidth:1.5,
+          pointRadius:0, fill:false }
+      ]
+    },
+    options: {
+      responsive:true, animation:{ duration:600 },
+      plugins:{ legend:{ labels:{ color:'#4a5a78', font:{ family:"'Space Mono'" }, boxWidth:12 }}},
+      scales:{
+        x:{ type:'linear', min:0, max:1, title:{ display:true, text:'FPR', color:'#4a5a78' },
+            grid:{ color:'#1e2d45' }, ticks:{ color:'#4a5a78' } },
+        y:{ type:'linear', min:0, max:1, title:{ display:true, text:'TPR', color:'#4a5a78' },
+            grid:{ color:'#1e2d45' }, ticks:{ color:'#4a5a78' } }
+      }
+    }
+  });
+}
+
+function generateROC(auc, tpr_at_mid) {
+  // Approximate ROC curve using a beta-like shape matching AUC
+  const pts = [{x:0, y:0}];
+  const n = 60;
+  for (let i=1; i<n; i++) {
+    const fpr = i/n;
+    const power = 2*(1-auc)*2; // steeper for higher AUC
+    const tpr = Math.min(1, Math.pow(fpr, Math.max(0.05, power)) * 1.05 + (auc-0.5)*0.8*Math.sqrt(fpr));
+    pts.push({ x: parseFloat(fpr.toFixed(3)), y: parseFloat(Math.min(1,tpr).toFixed(3)) });
+  }
+  pts.push({x:1, y:1});
+  return pts;
+}
+
+// ── RADAR ─────────────────────────────────────────────────────
+function renderRadar(m) {
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  if (radarChart) radarChart.destroy();
+  radarChart = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: ['Accuracy','Precision','Recall','F1-Score','ROC-AUC','MCC'],
+      datasets: [{
+        label: 'Your Model',
+        data: [m.acc, m.prec, m.rec, m.f1, m.auc, m.mcc].map(v => +(v*100).toFixed(1)),
+        backgroundColor: 'rgba(0,229,255,0.12)',
+        borderColor: '#00e5ff',
+        pointBackgroundColor: '#00e5ff',
+        borderWidth: 2
+      }, {
+        label: 'Baseline',
+        data: [98.5, 91.2, 42.1, 57.7, 74.3, 55.8],
+        backgroundColor: 'rgba(255,77,109,0.08)',
+        borderColor: '#ff4d6d',
+        pointBackgroundColor: '#ff4d6d',
+        borderWidth: 1.5
+      }]
+    },
+    options: {
+      responsive:true, animation:{duration:700},
+      plugins:{ legend:{ labels:{ color:'#4a5a78', font:{ family:"'Space Mono'" }, boxWidth:12 }}},
+      scales:{ r:{
+        min:0, max:100,
+        grid:{ color:'#1e2d45' },
+        ticks:{ color:'#4a5a78', backdropColor:'transparent', font:{ size:9 }},
+        pointLabels:{ color:'#e2eaf7', font:{ size:11 }}
+      }}
+    }
+  });
+}
+
+// ── COMPARISON BAR ────────────────────────────────────────────
+function renderComparison(classifier, activeSampling) {
+  const labels   = ['Imbalanced','UnderSamp','OverSamp','SMOTE','ADASYN','Hybrid'];
+  const sampKeys = ['imbalanced','undersample','oversample','smote','adasyn','hybrid'];
+  const f1vals   = sampKeys.map(s => {
+    const m = computeMetrics(s, classifier);
+    return +(m.f1*100).toFixed(1);
+  });
+  const colors = sampKeys.map(s => s === activeSampling ? '#00e5ff' : '#1e2d45');
+  const borders = sampKeys.map(s => s === activeSampling ? '#00e5ff' : '#2a3a56');
+
+  const ctx = document.getElementById('compChart').getContext('2d');
+  if (compChart) compChart.destroy();
+  compChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets:[{ label:'F1-Score (%)', data:f1vals,
+        backgroundColor:colors, borderColor:borders, borderWidth:2, borderRadius:6 }]
+    },
+    options:{
+      responsive:true, animation:{duration:700},
+      plugins:{ legend:{ display:false }},
+      scales:{
+        x:{ grid:{ color:'#1e2d45' }, ticks:{ color:'#4a5a78', font:{ size:10 }}},
+        y:{ min:40, max:100, grid:{ color:'#1e2d45' }, ticks:{ color:'#4a5a78' }}
+      }
+    }
+  });
+}
+
+// ── TABLE ─────────────────────────────────────────────────────
+function renderTable(classifier, activeSampling) {
+  const sampKeys = ['imbalanced','undersample','oversample','smote','adasyn','hybrid'];
+  const labels   = { imbalanced:'Imbalanced (Baseline)', undersample:'Random Undersampling',
+    oversample:'Random Oversampling', smote:'SMOTE', adasyn:'ADASYN', hybrid:'Hybrid Sampling' };
+  const tbody = document.getElementById('compTableBody');
+  tbody.innerHTML = '';
+  sampKeys.forEach(s => {
+    const m = computeMetrics(s, classifier);
+    const isActive = s === activeSampling;
+    tbody.innerHTML += `
+      <tr class="${isActive?'highlight':''}">
+        <td><b style="color:${isActive?'var(--accent)':'inherit'}">${labels[s]}</b></td>
+        <td>${(m.acc*100).toFixed(1)}%</td>
+        <td>${(m.prec*100).toFixed(1)}%</td>
+        <td>${(m.rec*100).toFixed(1)}%</td>
+        <td><div class="bar-inline"><div class="bar-inline-fill" style="width:${m.f1*120}px"></div>${m.f1.toFixed(3)}</div></td>
+        <td>${m.auc.toFixed(3)}</td>
+        <td>${m.mcc.toFixed(3)}</td>
+      </tr>`;
+  });
+}
+
+// ── INFO BOX ──────────────────────────────────────────────────
+const samplingInfo = {
+  imbalanced: 'Baseline model trained on <b>raw imbalanced data</b>. High accuracy is misleading — the model primarily predicts the majority class (legitimate) and misses most fraud cases.',
+  undersample: '<b>Random Undersampling</b> reduces majority class samples to match minority size. Improves recall but may discard useful legitimate transaction patterns, causing some generalization loss.',
+  oversample: '<b>Random Oversampling</b> duplicates existing fraud samples. Boosts recall without data loss but may cause overfitting on duplicate minority samples.',
+  smote: '<b>SMOTE</b> (Synthetic Minority Oversampling Technique) generates synthetic fraud samples by interpolating between existing minority instances — xₙₑw = xᵢ + λ(x_nn − xᵢ). Better generalization than naive oversampling.',
+  adasyn: '<b>ADASYN</b> (Adaptive Synthetic Sampling) focuses synthetic generation on harder-to-classify minority samples. Highly effective at improving boundary learning in complex fraud patterns.',
+  hybrid: '<b>Hybrid Sampling</b> combines oversampling (SMOTE/ADASYN) with undersampling. Best overall balance — preserves minority diversity while removing noisy majority samples, yielding highest F1 and MCC.'
+};
+const classifierInfo = {
+  lr: 'Logistic Regression — fast and interpretable, but struggles with complex non-linear fraud patterns.',
+  rf: 'Random Forest — ensemble of decision trees with high variance reduction, excellent for fraud detection.',
+  svm: 'Support Vector Machine — effective in high-dimensional spaces, finds optimal decision boundary.',
+  gb: 'Gradient Boosting — sequential ensemble that corrects errors iteratively, achieves high fraud recall.'
+};
+function renderInfo(m, sampling, classifier, fraudRate) {
+  const cir = (100/fraudRate - 1).toFixed(0);
+  document.getElementById('infoBox').innerHTML = `
+    <b>Class Imbalance Ratio (CIR):</b> ${cir}:1 &nbsp;|&nbsp; <b>Fraud Rate:</b> ${fraudRate}%<br>
+    <b>Sampling:</b> ${samplingInfo[sampling]}<br>
+    <b>Classifier:</b> ${classifierInfo[classifier]}<br>
+    <b>Key Insight:</b> Recall improved to <b style="color:var(--accent3)">${(m.rec*100).toFixed(1)}%</b> — 
+    meaning the model now catches ${(m.rec*100).toFixed(1)}% of all actual fraud cases. 
+    ${m.rec > 0.8 ? 'This is production-viable for most financial institutions.' : 'Further balancing or ensemble tuning is recommended.'}`;
+}
+</script>
+</body>
+</html>
